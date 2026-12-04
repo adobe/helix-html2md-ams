@@ -1,6 +1,6 @@
 {
   "name": "@adobe/helix-html2md-service",
-  "version": "2.23.9",
+  "version": "2.23.10",
   "private": true,
   "description": "Helix Html2MD Service",
   "main": "src/index.js",
@@ -29,7 +29,7 @@
     "awsAttachAuthorizer": "helix-token-authorizer_v2",
     "fastlyServiceId!important": "",
     "testUrl": "/_status_check/healthcheck.json",
-    "nodeVersion": 22
+    "nodeVersion": 24
   },
   "mocha": {
     "require": [
