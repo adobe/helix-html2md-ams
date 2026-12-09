@@ -6,6 +6,7 @@ on:
   pull_request:
     branches:
       - main-ams
+  workflow_dispatch:
 
 env:
   CI_BUILD_NUM: ${{ github.run_id }}
@@ -41,3 +42,96 @@ jobs:
       - uses: codecov/codecov-action@v7
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
+
+  # AMS GovCloud (aws-us-gov). Not using helix-shared-workflows lambda.yaml: it hardcodes the
+  # commercial partition ARN, account 118435662149 and us-east-1.
+  test-deploy:
+    name: Test Deploy
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main-ams')
+    needs: test
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      AWS_PARTITION: aws-us-gov
+      AWS_ACCOUNT_ID: '165458642697'
+      AWS_REGION: us-gov-west-1
+      HLX_AWS_ROLE_NAME: helix-service-role-s3-rw
+      HELIX_BUCKET_SUFFIX: '8'
+      HLX_PROD_SERVER_HOST_PAGE: gov-aem.page
+      HLX_PROD_SERVER_HOST_LIVE: gov-aem.live
+      DA_DOMAIN: stg.ssa-da.live
+    steps:
+      - uses: actions/checkout@v7
+      - name: Use Node.js 24.x
+        uses: actions/setup-node@v7
+        with:
+          node-version: '24.x'
+      - name: setup .npmrc
+        run: npm set //registry.npmjs.org/:_authToken=${{secrets.NPM_TOKEN}}
+      - run: npm install
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-region: us-gov-west-1
+          role-to-assume: arn:aws-us-gov:iam::165458642697:role/helix-gh-deploy-config-service
+      - name: Fetch AWS Secrets
+        uses: aws-actions/aws-secretsmanager-get-secrets@v3
+        with:
+          parse-json-secrets: true
+          secret-ids: |
+            /helix/github-action-secrets
+      # see https://github.com/aws-actions/aws-secretsmanager-get-secrets/issues/11
+      - name: unprefix variables
+        run: |
+          for variable in "${!_HELIX_GITHUB_ACTION_SECRETS_@}"; do
+            echo "${variable#_HELIX_GITHUB_ACTION_SECRETS_}=${!variable}" >> $GITHUB_ENV
+          done
+
+      # parse-json-secrets flattens a JSON-object secret value into HLX_TEST_HEADERS_<KEY>; rebuild the JSON.
+      - name: Rebuild HLX_TEST_HEADERS
+        run: |
+          if [ -z "$HLX_TEST_HEADERS" ] && [ -n "$HLX_TEST_HEADERS_X_EDGE_AUTHORIZATION" ]; then
+            echo "::add-mask::$HLX_TEST_HEADERS_X_EDGE_AUTHORIZATION"
+            headers=$(jq -nc --arg v "$HLX_TEST_HEADERS_X_EDGE_AUTHORIZATION" '{"x-edge-authorization":$v}')
+            echo "::add-mask::$headers"
+            {
+              echo "HLX_TEST_HEADERS<<EOF_HDRS"
+              echo "$headers"
+              echo "EOF_HDRS"
+            } >> "$GITHUB_ENV"
+          fi
+
+      - name: Branch Deployment
+        run: |
+          node build.js --deploy --pkgVersion=ci$CI_BUILD_NUM -l ci --cleanup-ci=24h \
+          --aws-role=arn:$AWS_PARTITION:iam::$AWS_ACCOUNT_ID:role/$HLX_AWS_ROLE_NAME --aws-region=$AWS_REGION
+      # helix-deploy hardcodes the arn:aws: partition in the API Gateway invoke permission, which never matches in GovCloud.
+      - name: Grant API Gateway invoke (aws-us-gov)
+        run: |
+          fn=helix3--html2md
+          add() {
+            out=$(aws lambda add-permission --function-name "$fn:ci" --statement-id "$1" \
+              --action lambda:InvokeFunction --principal apigateway.amazonaws.com \
+              --source-arn "arn:$AWS_PARTITION:execute-api:$AWS_REGION:$AWS_ACCOUNT_ID:$HLX_AWS_API/*/*/$2" 2>&1) \
+              || { echo "$out" | grep -q ResourceConflictException && echo "$1 exists" || { echo "$out"; exit 1; }; }
+          }
+          add apigw-gov-ci helix3/html2md/ci
+          add apigw-gov-ci-path 'helix3/html2md/ci/*'
+      # No --test during deploy: the route (alias "ci") is created by the link step, so check afterwards.
+      # HLX_TEST_HEADERS (from /helix/github-action-secrets) must carry the token authorizer credentials.
+      - name: Healthcheck
+        if: env.HLX_TEST_HEADERS != ''
+        run: |
+          url="https://$HLX_AWS_API.execute-api.$AWS_REGION.amazonaws.com/helix3/html2md/ci/_status_check/healthcheck.json"
+          mapfile -t hdrs < <(jq -r 'to_entries[] | "-H", "\(.key): \(.value)"' <<< "$HLX_TEST_HEADERS")
+          for i in 1 2 3 4 5 6; do
+            code=$(curl -sS -o /tmp/hc.out -w '%{http_code}' "${hdrs[@]}" "$url") || code=000
+            echo "attempt $i: HTTP $code"
+            head -c 2000 /tmp/hc.out; echo
+            [ "$code" = 200 ] && exit 0
+            sleep 5
+          done
+          exit 1
