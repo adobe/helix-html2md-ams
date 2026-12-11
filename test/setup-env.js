@@ -20,6 +20,7 @@ dotenv.config();
 // export const { HELIX_BUCKET_NAMES } = process.env;
 export const AWS_ACCOUNT_ID = process.env.AWS_ACCOUNT_ID || 'BAD_VAR_html2md_AWS_ACCOUNT_ID';
 export const AWS_REGION = process.env.AWS_REGION || 'BAD_VAR_html2md_AWS_REGION';
+export const AWS_DOMAIN = AWS_REGION.startsWith('cn-') ? 'amazonaws.com.cn' : 'amazonaws.com';
 export const HLX_PROD_SERVER_HOST_PAGE = process.env.HLX_PROD_SERVER_HOST_PAGE || 'BAD_VAR_html2md_HLX_PROD_SERVER_HOST_PAGE';
 export const HLX_PROD_SERVER_HOST_LIVE = process.env.HLX_PROD_SERVER_HOST_LIVE || 'BAD_VAR_html2md_HLX_PROD_SERVER_HOST_LIVE';
 export const HLX_PROD_SERVER_HOST_REVIEW = process.env.HLX_PROD_SERVER_HOST_REVIEW || 'BAD_VAR_html2md_HLX_PROD_SERVER_HOST_REVIEW';

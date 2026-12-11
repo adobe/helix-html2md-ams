@@ -18,7 +18,7 @@ import { Request } from '@adobe/fetch';
 import { main } from '../src/index.js';
 import { Nock, uncompress } from './utils.js';
 import {
-  AWS_REGION, HELIX_BUCKET_SUFFIX, HLX_PROD_SERVER_HOST_LIVE, HLX_PROD_SERVER_HOST_PAGE,
+  AWS_DOMAIN, AWS_REGION, HELIX_BUCKET_SUFFIX, HLX_PROD_SERVER_HOST_LIVE, HLX_PROD_SERVER_HOST_PAGE,
 } from './setup-env.js';
 
 function reqUrl(path = '/', init = {}) {
@@ -155,7 +155,7 @@ describe('Index Tests', () => {
           .replyWithFile(200, testImagePath, {
             'content-type': 'image/png',
           });
-        nock(`https://helix-media-bus-${HELIX_BUCKET_SUFFIX}.s3.${AWS_REGION}.amazonaws.com`)
+        nock(`https://helix-media-bus-${HELIX_BUCKET_SUFFIX}.s3.${AWS_REGION}.${AWS_DOMAIN}`)
           .head('/foo-id/1c2e2c6c049ccf4b583431e14919687f3a39cc227')
           .times(5)
           .reply(404)
@@ -237,7 +237,7 @@ describe('Index Tests', () => {
           .replyWithFile(200, testImagePath, {
             'content-type': 'image/png',
           });
-        nock(`https://helix-media-bus-${HELIX_BUCKET_SUFFIX}.s3.${AWS_REGION}.amazonaws.com`)
+        nock(`https://helix-media-bus-${HELIX_BUCKET_SUFFIX}.s3.${AWS_REGION}.${AWS_DOMAIN}`)
           .head('/foo-id/1c2e2c6c049ccf4b583431e14919687f3a39cc227')
           .times(5)
           .reply(404)
@@ -487,7 +487,7 @@ describe('Index Tests', () => {
         'content-type': 'image/png',
       });
 
-    nock(`https://helix-media-bus-${HELIX_BUCKET_SUFFIX}.s3.${AWS_REGION}.amazonaws.com`)
+    nock(`https://helix-media-bus-${HELIX_BUCKET_SUFFIX}.s3.${AWS_REGION}.${AWS_DOMAIN}`)
       .head('/foo-id/1c2e2c6c049ccf4b583431e14919687f3a39cc227')
       .times(250)
       .reply(404)
@@ -539,7 +539,7 @@ describe('Index Tests', () => {
         'content-type': 'image/png',
         'content-length': size,
       });
-    nock(`https://helix-media-bus-${HELIX_BUCKET_SUFFIX}.s3.${AWS_REGION}.amazonaws.com`)
+    nock(`https://helix-media-bus-${HELIX_BUCKET_SUFFIX}.s3.${AWS_REGION}.${AWS_DOMAIN}`)
       .head(`/foo-id/${hash}`)
       .reply(404);
 
@@ -569,7 +569,7 @@ describe('Index Tests', () => {
         'content-type': 'image/png',
         'content-length': sizes[1],
       });
-    nock(`https://helix-media-bus-${HELIX_BUCKET_SUFFIX}.s3.${AWS_REGION}.amazonaws.com`)
+    nock(`https://helix-media-bus-${HELIX_BUCKET_SUFFIX}.s3.${AWS_REGION}.${AWS_DOMAIN}`)
       .head(`/foo-id/${hashes[0]}`)
       .reply(404)
       .head(`/foo-id/${hashes[1]}`)
@@ -593,7 +593,7 @@ describe('Index Tests', () => {
         'content-type': 'image/svg+xml',
         'content-length': 1024 * 1024,
       });
-    nock(`https://helix-media-bus-${HELIX_BUCKET_SUFFIX}.s3.${AWS_REGION}.amazonaws.com`)
+    nock(`https://helix-media-bus-${HELIX_BUCKET_SUFFIX}.s3.${AWS_REGION}.${AWS_DOMAIN}`)
       .head('/foo-id/15c7644179be820f5d8ffff9703acca24d76e2a1e')
       .reply(404);
 
@@ -612,7 +612,7 @@ describe('Index Tests', () => {
   <rect width="100" height="100" fill="red"/><!-- ${'x'.repeat(1_000_000)} -->
 </svg>`);
     assert.strictEqual(svg.length, 1000155);
-    nock(`https://helix-media-bus-${HELIX_BUCKET_SUFFIX}.s3.${AWS_REGION}.amazonaws.com`)
+    nock(`https://helix-media-bus-${HELIX_BUCKET_SUFFIX}.s3.${AWS_REGION}.${AWS_DOMAIN}`)
       .head('/foo-id/1e64a18c490e4a547d3b09933b98c018fa0a3195c')
       .reply(404)
       .put('/foo-id/1e64a18c490e4a547d3b09933b98c018fa0a3195c?x-id=PutObject')
@@ -651,7 +651,7 @@ describe('Index Tests', () => {
 
   it('rejects invalid SVG', async () => {
     const svg = Buffer.from('<xml xmlns="http://www.w3.org/2000/svg"><circle cx="40" cy="40" r="24" style="stroke:#006600; fill:#00cc00"/></xml>');
-    nock(`https://helix-media-bus-${HELIX_BUCKET_SUFFIX}.s3.${AWS_REGION}.amazonaws.com`)
+    nock(`https://helix-media-bus-${HELIX_BUCKET_SUFFIX}.s3.${AWS_REGION}.${AWS_DOMAIN}`)
       .head('/foo-id/199c601995c217244407df21d6a1d71b0e83f3ffb')
       .reply(404);
 
@@ -678,7 +678,7 @@ describe('Index Tests', () => {
 <svg version="1.1" xmlns="http://www.w3.org/2000/svg">
   <rect width="100" height="100" fill="red"/>
 </svg>`);
-    nock(`https://helix-media-bus-${HELIX_BUCKET_SUFFIX}.s3.${AWS_REGION}.amazonaws.com`)
+    nock(`https://helix-media-bus-${HELIX_BUCKET_SUFFIX}.s3.${AWS_REGION}.${AWS_DOMAIN}`)
       .head('/foo-id/17d55a1d5a57e8fcee802eec435599147fc0935dc')
       .reply(404)
       .put('/foo-id/17d55a1d5a57e8fcee802eec435599147fc0935dc?x-id=PutObject')
@@ -707,7 +707,7 @@ describe('Index Tests', () => {
 
   it('rejects invalid SVG, large image and ignores non image', async () => {
     const svg = Buffer.from('<xml xmlns="http://www.w3.org/2000/svg"><circle cx="40" cy="40" r="24" style="stroke:#006600; fill:#00cc00"/></xml>');
-    nock(`https://helix-media-bus-${HELIX_BUCKET_SUFFIX}.s3.${AWS_REGION}.amazonaws.com`)
+    nock(`https://helix-media-bus-${HELIX_BUCKET_SUFFIX}.s3.${AWS_REGION}.${AWS_DOMAIN}`)
       .head('/foo-id/199c601995c217244407df21d6a1d71b0e83f3ffb')
       .reply(404)
       .head('/foo-id/1234dea2862775a45dbc9311cff50ae57eba56eba')
@@ -744,7 +744,7 @@ describe('Index Tests', () => {
 
   it('honors maxImageSize limit', async () => {
     const blobKey = '/foo-id/120b6669c77e35fb2ad9563a4a048701b43948bd3';
-    nock(`https://my-media-bus.s3.${AWS_REGION}.amazonaws.com`)
+    nock(`https://my-media-bus.s3.${AWS_REGION}.${AWS_DOMAIN}`)
       .head(blobKey)
       .reply(404)
       .post(blobKey)
