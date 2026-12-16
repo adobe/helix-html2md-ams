@@ -1,3 +1,24 @@
+## [2.23.15](https://github.com/adobe/helix-html2md-service/compare/v2.23.14...v2.23.15) (2026-12-16)
+
+
+### Bug Fixes
+
+* **deps:** update dependency @adobe/helix-html2md to v2.2.6 ([#1070](https://github.com/adobe/helix-html2md-service/issues/1070)) ([df94d0f](https://github.com/adobe/helix-html2md-service/commit/df94d0f4f9656a2b8b671120d127559c7199cb5b))
+
+## [2.23.14](https://github.com/adobe/helix-html2md-service/compare/v2.23.13...v2.23.14) (2026-12-15)
+
+
+### Bug Fixes
+
+* make media fetch timeout configurable via MEDIA_FETCH_TIMEOUT ([#1069](https://github.com/adobe/helix-html2md-service/issues/1069)) ([dca1dd1](https://github.com/adobe/helix-html2md-service/commit/dca1dd193340f7300883038743dbbd5e7ca4da8e))
+
+## [2.23.13](https://github.com/adobe/helix-html2md-service/compare/v2.23.12...v2.23.13) (2026-12-15)
+
+
+### Bug Fixes
+
+* **deps:** update adobe fixes ([#1068](https://github.com/adobe/helix-html2md-service/issues/1068)) ([d20feb2](https://github.com/adobe/helix-html2md-service/commit/d20feb2673947e96f526ac860d336f0e3bb11dc7))
+
 ## [2.23.12](https://github.com/adobe/helix-html2md-service/compare/v2.23.11...v2.23.12) (2026-12-12)
 
 
